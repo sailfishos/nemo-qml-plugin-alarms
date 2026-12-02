@@ -49,6 +49,7 @@ class TimedInterface : public Maemo::Timed::Interface
     Q_OBJECT
 public:
     static TimedInterface *instance();
+    quint32 nextTrigger(quint32 cookie) const { return triggerMap.value(cookie); }
 
 signals:
     void alarmTriggersChanged(QMap<quint32, quint32>);
@@ -62,6 +63,7 @@ private:
 
     QMap<quint32,quint32> triggerMap;
     QTimer *timer;
+    bool triggerMapReceived = false;
 };
 
 #endif
