@@ -44,6 +44,25 @@
 #include <timed-qt5/exception>
 #endif
 
+static QString clockPreviewTimes(int hour, int minute, const QString &daysOfWeek,
+                                 const QDateTime &now)
+{
+    const QString weekdays = QStringLiteral("mtwTfsS");
+    for (int day = 0; day <= 7; ++day) {
+        const QDateTime trigger(now.date().addDays(day), QTime(hour, minute));
+        if (trigger <= now || (!daysOfWeek.isEmpty()
+                && !daysOfWeek.contains(weekdays[trigger.date().dayOfWeek() - 1])))
+            continue;
+
+        const qint64 seconds = now.secsTo(trigger);
+        if (seconds <= 5 * 60)
+            return QString::number(seconds + 1);
+        return QStringLiteral("%1,%2").arg(qMin<qint64>(3600, seconds / 2))
+                .arg(qMin<qint64>(600, seconds / 10));
+    }
+    return QString();
+}
+
 /*!
  *  \qmlproperty string Alarm::title
  *
@@ -204,12 +223,19 @@ AlarmObject::AlarmObject(QObject *parent)
     : QObject(parent)
     , m_createdDate(QDateTime::currentDateTime())
 {
+    connect(TimedInterface::instance(), &TimedInterface::alarmTriggersChanged,
+            this, &AlarmObject::nextTriggerChanged);
+    connect(this, &AlarmObject::idChanged, this, &AlarmObject::nextTriggerChanged);
 }
 
 AlarmObject::AlarmObject(const QMap<QString,QString> &data, QObject *parent)
     : QObject(parent)
     , m_createdDate(QDateTime::currentDateTime())
 {
+    connect(TimedInterface::instance(), &TimedInterface::alarmTriggersChanged,
+            this, &AlarmObject::nextTriggerChanged);
+    connect(this, &AlarmObject::idChanged, this, &AlarmObject::nextTriggerChanged);
+
     for (QMap<QString,QString>::ConstIterator it = data.begin(); it != data.end(); it++) {
         if (it.key() == "TITLE") {
             setTitle(it.value());
@@ -571,6 +597,8 @@ void AlarmObject::save()
                 }
             }
             ev.setAttribute(QLatin1String("type"), QLatin1String("clock"));
+            ev.setAttribute(QLatin1String("previewTimes"),
+                            clockPreviewTimes(m_hour, m_minute, m_daysOfWeek, QDateTime::currentDateTime()));
         } else {
             uint duration = m_hour * 3600 + m_minute * 60 + m_second;
             QDateTime now = QDateTime::currentDateTimeUtc();
@@ -614,6 +642,18 @@ void AlarmObject::save()
     } catch (Maemo::Timed::Exception &e) {
         qWarning() << "Nemo.Alarms: Cannot sync alarm to timed:" << e.what();
     }
+}
+
+/*!
+ *  \qmlproperty date Alarm::nextTrigger
+ *
+ *  The actual next occurrence reported by timed, including snoozes and skipped
+ *  recurrences. Invalid when no occurrence is scheduled or not yet available.
+ */
+QDateTime AlarmObject::nextTrigger() const
+{
+    const quint32 trigger = TimedInterface::instance()->nextTrigger(m_cookie);
+    return trigger ? QDateTime::fromMSecsSinceEpoch(qint64(trigger) * 1000) : QDateTime();
 }
 
 void AlarmObject::saveReply(QDBusPendingCallWatcher *w)
