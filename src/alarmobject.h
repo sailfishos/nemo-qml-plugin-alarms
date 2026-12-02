@@ -50,6 +50,7 @@ class AlarmObject : public QObject
     Q_PROPERTY(QString daysOfWeek READ daysOfWeek WRITE setDaysOfWeek NOTIFY daysOfWeekChanged)
     Q_PROPERTY(bool enabled READ isEnabled WRITE setEnabled NOTIFY enabledChanged)
     Q_PROPERTY(int id READ id NOTIFY idChanged)
+    Q_PROPERTY(QDateTime nextTrigger READ nextTrigger NOTIFY nextTriggerChanged)
     Q_PROPERTY(QDateTime createdDate READ createdDate CONSTANT)
     Q_PROPERTY(bool countdown READ isCountdown WRITE setCountdown NOTIFY countdownChanged)
     Q_PROPERTY(uint triggerTime READ triggerTime NOTIFY triggerTimeChanged)
@@ -107,6 +108,7 @@ public:
 #endif
 
     int type() const;
+    QDateTime nextTrigger() const;
     QDateTime startDate() const;
     QDateTime endDate() const;
     bool allDay() const;
@@ -130,6 +132,7 @@ signals:
     void daysOfWeekChanged();
     void enabledChanged();
     void idChanged();
+    void nextTriggerChanged();
     void countdownChanged();
     void triggerTimeChanged();
     void elapsedChanged();
