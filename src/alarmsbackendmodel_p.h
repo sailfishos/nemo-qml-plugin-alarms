@@ -50,6 +50,7 @@ public:
 
     AlarmsBackendModelPriv(AlarmsBackendModel *q);
     void populate();
+    void connectAlarm(AlarmObject *alarm);
     void reset();
 
 public slots:
@@ -57,6 +58,7 @@ public slots:
     void alarmDeleted();
 
 private:
+    unsigned revision = 0;
     void handleAlarmUpdated(AlarmObject *alarm);
     void handleAlarmDeleted(AlarmObject *alarm);
 

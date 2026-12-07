@@ -68,8 +68,7 @@ QHash<int, QByteArray> AlarmsBackendModel::roleNames() const
 AlarmObject *AlarmsBackendModel::createAlarm()
 {
     AlarmObject *alarm = new AlarmObject(this);
-    connect(alarm, &AlarmObject::updated, priv, &AlarmsBackendModelPriv::alarmUpdated);
-    connect(alarm, &AlarmObject::deleted, priv, &AlarmsBackendModelPriv::alarmDeleted);
+    priv->connectAlarm(alarm);
     return alarm;
 }
 
